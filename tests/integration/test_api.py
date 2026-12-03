@@ -76,7 +76,7 @@ def test_empty_service_is_honest_about_it(api: dict[str, Any]) -> None:
     checks = {x["name"]: x for x in body["checks"]}
     assert body["status"] == "degraded" and body["admin_enabled"] is True
     assert checks["database"]["status"] == "ok"
-    assert checks["current_round"]["detail"] == "no upcoming round is stored"
+    assert checks["current_round"]["detail"] == "No upcoming round is stored yet"
     assert checks["scheduler"]["status"] == "warning"
     assert body["attributions"]  # provider attributions are always shown
     assert c.get("/api/v1/rounds/current").status_code == 404
@@ -108,6 +108,8 @@ def test_admin_needs_the_token_and_guessing_is_throttled(api: dict[str, Any]) ->
     assert c.post(url, json=body, headers={"Authorization": "Bearer nope"}).status_code == 401
     assert c.post(url, json=body, headers={"Authorization": f"Basic {TOKEN}"}).status_code == 401
     assert c.post(url, json=body, headers=AUTH).status_code == 404  # authorised; no such round
+    assert c.get("/api/v1/admin/session").status_code == 401
+    assert c.get("/api/v1/admin/session", headers=AUTH).json() == {"admin": True}
     for _ in range(MAX_FAILED_AUTH):
         c.post(url, json=body, headers={"Authorization": "Bearer guess"})
     assert c.post(url, json=body, headers=AUTH).status_code == 429  # even the right token waits
@@ -221,7 +223,7 @@ def test_a_round_from_import_to_settlement(api: dict[str, Any]) -> None:
     assert all(f["kickoff_utc"] < preds["cutoff_at"] for f in explained["home_form"])
     other = c.get(f"/api/v1/fixtures/{preds['fixtures'][1]['fixture_id']}/explanation").json()
     assert other["odds"] is None and "No bookmaker odds" in other["summary"][0]
-    assert other["warnings"][0]["code"] == "ENSEMBLE_TEAM_MODEL_ONLY"
+    assert [w["code"] for w in other["warnings"]] == ["ENSEMBLE_TEAM_MODEL_ONLY"]  # said once
     assert "backtests worse" in other["warnings"][0]["meaning"]
 
     # --- results arrive; settle with the official Golden Goal minute

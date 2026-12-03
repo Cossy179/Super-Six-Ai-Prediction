@@ -73,6 +73,12 @@ def _store_round(session: Session, resolved: ResolvedRound) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
+@router.get("/session", response_model=s.AdminSession)
+def session_check() -> s.AdminSession:
+    """Succeeds only with a valid admin token. Changes nothing (used to sign in)."""
+    return s.AdminSession(admin=True)
+
+
 @router.post("/rounds/import", response_model=s.ImportRoundResponse)
 def import_round_endpoint(body: s.ImportRoundRequest, ctx: Context, session: Db
                           ) -> s.ImportRoundResponse:

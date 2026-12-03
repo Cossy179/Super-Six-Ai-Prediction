@@ -361,6 +361,10 @@ class ModelsResponse(ApiModel):
 
 
 # --------------------------------------------------------------------------- admin
+class AdminSession(ApiModel):
+    admin: Literal[True]
+
+
 class ImportRoundRequest(ApiModel):
     text: str = Field(min_length=3, max_length=2000,
                       description='The six matchups, e.g. "Fulham v Newcastle, ..."')

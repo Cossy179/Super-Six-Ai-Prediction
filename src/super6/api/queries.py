@@ -101,6 +101,14 @@ def warning_notes(warnings: Sequence[Any]) -> list[s.WarningNote]:
     return notes
 
 
+def _unique_by_code(notes: Sequence[s.WarningNote]) -> list[s.WarningNote]:
+    """A fixture's own warning is also copied onto its run: say each thing once."""
+    seen: dict[str, s.WarningNote] = {}
+    for note in notes:
+        seen.setdefault(note.code, note)
+    return list(seen.values())
+
+
 def team_names(session: Session) -> dict[str, str]:
     return {tid: name for tid, name in session.execute(select(Team.id, Team.canonical_name))}
 
@@ -518,8 +526,8 @@ def explanation(session: Session, run: PredictionRun, fixture_id: str, rules: Co
         odds=odds if basis in ("market odds", "blend") else None,
         home_form=_form(session, fx.home_team_id, run.cutoff_at, names),
         away_form=_form(session, fx.away_team_id, run.cutoff_at, names), picks=picks,
-        warnings=warning_notes([*ff.warnings,
-                                *[w for w in run.warnings if str(w).startswith(fixture_id)]]))
+        warnings=_unique_by_code(warning_notes(
+            [*ff.warnings, *[w for w in run.warnings if str(w).startswith(fixture_id)]])))
 
 
 # --------------------------------------------------------------------------- performance
@@ -598,8 +606,8 @@ def performance(session: Session, reports_dir: Path, default_model: str
     headline = next((b for b in with_default if any(m.model in _BASELINES for m in b.models)),
                     with_default[0] if with_default else None)
     notes = [
-        "Live rounds are real Super 6 rounds scored against real results. 'Unlocked' rounds "
-        "had no forecast locked before the deadline, so they are indicative only.",
+        "Live rounds are real Super 6 rounds scored against real results. Rounds marked "
+        "'not locked' had no forecast locked before the deadline, so they are a guide only.",
         "Backtests replay history match by match with only the information available at the "
         "time. Their odds timestamps are inferred from the provider's schedule, so they are "
         "strong approximations rather than proof of live performance.",
@@ -672,6 +680,10 @@ def _last_cycle(reports_dir: Path) -> datetime | None:
         return None
 
 
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
+
+
 def _attributions() -> list[str]:
     try:
         sources = load_yaml("data_sources.yaml").get("sources", {})
@@ -682,25 +694,26 @@ def _attributions() -> list[str]:
 
 def health(session: Session, *, rules: CompetitionRules, defaults: Mapping[str, Any],
            reports_dir: Path, admin_enabled: bool, now: datetime) -> s.HealthResponse:
-    checks = [s.Check(name="database", status="ok", detail="reachable")]
+    checks = [s.Check(name="database", status="ok", detail="Reachable")]
     latest_result = session.scalar(select(func.max(FixtureResult.result_available_at)))
     if latest_result is None:
         checks.append(s.Check(name="results", status="error",
-                              detail="no results ingested; run `super6 data ingest`"))
+                              detail="No results have been loaded (super6 data ingest)"))
     else:
         age = (now - latest_result).days
         checks.append(s.Check(
             name="results", status="warning" if age > STALE_RESULTS_DAYS else "ok",
-            detail=f"latest result is {age} day(s) old"))
+            detail=f"The newest result is {_count(age, 'day')} old"))
     checks.append(s.Check(
         name="rules", status="ok" if rules.verified else "warning",
-        detail=f"{rules.rules_version} "
-               + ("checked against the official terms" if rules.verified else "NOT verified")))
+        detail=f"{rules.rules_version}, "
+               + ("checked against the official terms" if rules.verified
+                  else "not yet checked against the official terms")))
     upcoming = session.scalars(select(Super6Round).where(Super6Round.deadline_utc >= now)
                                .order_by(Super6Round.deadline_utc)).first()
     if upcoming is None:
         checks.append(s.Check(name="current_round", status="warning",
-                              detail="no upcoming round is stored"))
+                              detail="No upcoming round is stored yet"))
     else:
         run = official_run(session, upcoming.id)
         locked = run is not None and run.status in FROZEN_STATUSES
@@ -714,7 +727,7 @@ def health(session: Session, *, rules: CompetitionRules, defaults: Mapping[str, 
         if run is None:
             problems.append("no forecast yet")
         if with_odds < len(ids):
-            problems.append(f"bookmaker odds for {with_odds} of {len(ids)} fixtures")
+            problems.append(f"bookmaker odds for only {with_odds} of {len(ids)} fixtures")
         detail = f"{upcoming.id}: " + ("locked" if locked else "; ".join(problems) or "ready")
         checks.append(s.Check(name="current_round",
                               status="warning" if problems and not locked else "ok",
@@ -722,16 +735,18 @@ def health(session: Session, *, rules: CompetitionRules, defaults: Mapping[str, 
     last_cycle = _last_cycle(reports_dir)
     if last_cycle is None:
         checks.append(s.Check(name="scheduler", status="warning",
-                              detail="the hourly `super6 cycle` has never run here"))
+                              detail="The hourly job (super6 cycle) has never run here"))
     else:
         hours = (now - last_cycle).total_seconds() / 3600
         checks.append(s.Check(
             name="scheduler", status="warning" if hours > CYCLE_STALE_HOURS else "ok",
-            detail=f"last cycle {hours:.1f} hour(s) ago"))
+            detail=f"The hourly job last ran {hours:.1f} hours ago"))
     alerts = _recent_alerts(reports_dir, now)
     errors = [a for a in alerts if a.severity == "error" and now - a.at <= timedelta(hours=24)]
-    checks.append(s.Check(name="alerts", status="warning" if errors else "ok",
-                          detail=f"{len(errors)} error alert(s) in the last 24 hours"))
+    checks.append(s.Check(
+        name="alerts", status="warning" if errors else "ok",
+        detail=(f"{_count(len(errors), 'error alert')} in the last 24 hours" if errors
+                else "No error alerts in the last 24 hours")))
     worst = {c.status for c in checks}
     return s.HealthResponse(
         status="error" if "error" in worst else "degraded" if "warning" in worst else "ok",

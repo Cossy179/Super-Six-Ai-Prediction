@@ -56,6 +56,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/admin/predictions/generate \
 
 | Method and path | Does |
 |---|---|
+| `GET /api/v1/admin/session` | Checks the token and changes nothing (the dashboard uses it to sign in) |
 | `POST /api/v1/admin/rounds/import` | Builds a round file from the six matchups in the app. `confirmed: true` only if they were checked against the app |
 | `POST /api/v1/admin/rounds/{id}/confirm` | Records when and how the six fixtures were checked |
 | `POST /api/v1/admin/predictions/generate` | Forecasts the round. Idempotent (see below) |
