@@ -1,0 +1,34 @@
+# Imported with `super6 round import`. Check it against the Super 6 app
+# before relying on it, especially kick-off times marked as assumed.
+round_id: super6-2026-27-round-21
+illustrative: false
+confirmed: false
+source_note: Six matchups read from the owner's Super 6 app screenshots, 3 Dec 2026
+  (2026-12-03 12:48 UTC)
+deadline_utc: '2026-12-05T15:00:00Z'
+rules_version: sky-terms-2026-27
+fixtures:
+- home: man-united
+  away: coventry
+  competition: E0
+  kickoff_utc: '2026-12-05T15:00:00Z'
+- home: aston-villa
+  away: crystal-palace
+  competition: E0
+  kickoff_utc: '2026-12-05T15:00:00Z'
+- home: nottm-forest
+  away: brighton
+  competition: E0
+  kickoff_utc: '2026-12-05T15:00:00Z'
+- home: brentford
+  away: man-city
+  competition: E0
+  kickoff_utc: '2026-12-05T20:00:00Z'
+- home: newcastle
+  away: sunderland
+  competition: E0
+  kickoff_utc: '2026-12-06T15:00:00Z'
+- home: tottenham
+  away: arsenal
+  competition: E0
+  kickoff_utc: '2026-12-06T16:30:00Z'
