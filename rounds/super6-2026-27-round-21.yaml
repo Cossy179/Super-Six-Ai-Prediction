@@ -1,5 +1,6 @@
 # Imported with `super6 round import`. Check it against the Super 6 app
 # before relying on it, especially kick-off times marked as assumed.
+# Kick-off times for Forest v Brighton and Newcastle v Sunderland corrected from the provider's fixture list (4 Dec).
 round_id: super6-2026-27-round-21
 illustrative: false
 confirmed: false
@@ -19,7 +20,7 @@ fixtures:
 - home: nottm-forest
   away: brighton
   competition: E0
-  kickoff_utc: '2026-12-05T15:00:00Z'
+  kickoff_utc: '2026-12-05T17:30:00Z'
 - home: brentford
   away: man-city
   competition: E0
@@ -27,7 +28,7 @@ fixtures:
 - home: newcastle
   away: sunderland
   competition: E0
-  kickoff_utc: '2026-12-06T15:00:00Z'
+  kickoff_utc: '2026-12-06T14:00:00Z'
 - home: tottenham
   away: arsenal
   competition: E0
